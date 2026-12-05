@@ -1,235 +1,329 @@
-local URL, AVT = "", "" -- Link Raw (Auto Exec) | "rbxassetid://ID" (để trống = nút đen trơn)
+local SCRIPT_URL = "https://raw.githubusercontent.com/luongthi1234y-cmyk/Phong-fps-v4/refs/heads/main/Phongez4"
+local AVATAR_IMAGE_ID = "" -- Để trống = nút đen trơn | Có ảnh thì dán "rbxassetid://ID"
+
 repeat task.wait() until game:IsLoaded() and game.Players.LocalPlayer
 
-local Plrs, Light, WS, RS, UIS, TS, HS, VU, Tw, GS, CG =
-    game:GetService("Players"), game:GetService("Lighting"), game:GetService("Workspace"),
-    game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("TeleportService"),
-    game:GetService("HttpService"), game:GetService("VirtualUser"), game:GetService("TweenService"),
-    game:GetService("GuiService"), game:GetService("CoreGui")
-local LP = Plrs.LocalPlayer
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local VirtualUser = game:GetService("VirtualUser")
+local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
 
-local TP = (gethui and gethui()) or CG
-if TP:FindFirstChild("PhongV2") then TP.PhongV2:Destroy() end
-local PG = LP:WaitForChild("PlayerGui")
-if PG:FindFirstChild("PhongV2") then PG.PhongV2:Destroy() end
-
-local function mk(c, p, par)
-    local i = Instance.new(c)
-    for k, v in pairs(p or {}) do i[k] = v end
-    if par then i.Parent = par end
-    return i
+-- Xóa bản UI cũ nếu chạy lại
+local targetParent = (gethui and gethui()) or CoreGui
+for _, name in ipairs({"PhongEZ4_AllInOne", "PhongEZ4_BananaV5", "PhongEZ4_FPS_V2", "PhongV2"}) do
+    if targetParent:FindFirstChild(name) then targetParent[name]:Destroy() end
+    local pg = LocalPlayer:WaitForChild("PlayerGui")
+    if pg:FindFirstChild(name) then pg[name]:Destroy() end
 end
-local function rnd(p, r) return mk("UICorner", {CornerRadius = r == 1 and UDim.new(1, 0) or UDim.new(0, r or 8)}, p) end
-local function stk(p, c, t) return mk("UIStroke", {Color = c or Color3.fromRGB(255, 210, 50), Thickness = t or 1.3}, p) end
 
-local G, BG, HD, CD, OF = Color3.fromRGB(255, 210, 50), Color3.fromRGB(14, 15, 20), Color3.fromRGB(20, 22, 30), Color3.fromRGB(24, 26, 36), Color3.fromRGB(48, 52, 66)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "PhongV2"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+pcall(function() ScreenGui.Parent = targetParent end)
+if not ScreenGui.Parent then ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
 
-local SG = mk("ScreenGui", {Name = "PhongV2", ResetOnSpawn = false, IgnoreGuiInset = true})
-pcall(function() SG.Parent = TP end)
-if not SG.Parent then SG.Parent = PG end
-SG.Destroying:Connect(function() pcall(function() RS:Set3dRenderingEnabled(true) end) end)
+ScreenGui.Destroying:Connect(function()
+    pcall(function() RunService:Set3dRenderingEnabled(true) end)
+end)
 
-local function drag(h, f, tap)
-    local d, di, ds, sp, mv
-    h.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-            d, mv, ds, sp = true, false, i.Position, f.Position
-            i.Changed:Connect(function()
-                if i.UserInputState == Enum.UserInputState.End then d = false if not mv and tap then tap() end end
+local GOLD = Color3.fromRGB(255, 210, 50)
+local BG_MAIN = Color3.fromRGB(14, 15, 20)
+local BG_HEADER = Color3.fromRGB(20, 22, 30)
+local CARD_BG = Color3.fromRGB(24, 26, 36)
+local OFF_BG = Color3.fromRGB(48, 52, 66)
+
+local function Make(class, props, parent)
+    local inst = Instance.new(class)
+    for k, v in pairs(props or {}) do inst[k] = v end
+    if parent then inst.Parent = parent end
+    return inst
+end
+
+local function Corner(parent, radius)
+    return Make("UICorner", {CornerRadius = radius == 1 and UDim.new(1, 0) or UDim.new(0, radius or 8)}, parent)
+end
+
+local function Stroke(parent, color, thick)
+    return Make("UIStroke", {Color = color or GOLD, Thickness = thick or 1.3}, parent)
+end
+
+local function MakeDraggable(handle, target, onTap)
+    local dragging, dragInput, dragStart, startPos, moved
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging, moved, dragStart, startPos = true, false, input.Position, target.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    if not moved and onTap then onTap() end
+                end
             end)
         end
     end)
-    h.InputChanged:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then di = i end
+    handle.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
     end)
-    UIS.InputChanged:Connect(function(i)
-        if i == di and d then
-            local dl = i.Position - ds
-            if dl.Magnitude > 6 then mv = true end
-            if mv then f.Position = UDim2.new(sp.X.Scale, sp.X.Offset + dl.X, sp.Y.Scale, sp.Y.Offset + dl.Y) end
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 6 then moved = true end
+            if moved then
+                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
         end
     end)
 end
 
--- Black Screen AFK
-local Blk = mk("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Visible = false, ZIndex = 100}, SG)
-mk("TextLabel", {Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 0.42, -20), BackgroundTransparency = 1, Text = "PHONGez4 • CHE DO TREO MAY", TextColor3 = G, Font = Enum.Font.GothamBlack, TextSize = 18, ZIndex = 101}, Blk)
-local BlkTxt = mk("TextLabel", {Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 0.42, 14), BackgroundTransparency = 1, Text = "00:00:00 | Ping: --ms", TextColor3 = Color3.fromRGB(190, 195, 210), Font = Enum.Font.GothamSemibold, TextSize = 13, ZIndex = 101}, Blk)
-local ExitBlk = mk("TextButton", {Size = UDim2.new(0, 170, 0, 36), Position = UDim2.new(0.5, -85, 0.42, 52), BackgroundColor3 = CD, Text = "TAT BLACK SCREEN", TextColor3 = G, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 101}, Blk)
-rnd(ExitBlk, 9); stk(ExitBlk, G, 1.4)
+-- Màn hình đen treo máy (Black Screen)
+local BlackOverlay = Make("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Visible = false, ZIndex = 100}, ScreenGui)
+Make("TextLabel", {Size = UDim2.new(1, 0, 0, 32), Position = UDim2.new(0, 0, 0.42, -22), BackgroundTransparency = 1, Text = "PHONGez4 • CHE DO TREO MAY", TextColor3 = GOLD, Font = Enum.Font.GothamBlack, TextSize = 18, ZIndex = 101}, BlackOverlay)
+local BlackStats = Make("TextLabel", {Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 0.42, 14), BackgroundTransparency = 1, Text = "Treo: 00:00:00 | Ping: --ms", TextColor3 = Color3.fromRGB(190, 195, 210), Font = Enum.Font.GothamSemibold, TextSize = 13, ZIndex = 101}, BlackOverlay)
+local ExitBlackBtn = Make("TextButton", {Size = UDim2.new(0, 175, 0, 36), Position = UDim2.new(0.5, -87, 0.42, 52), BackgroundColor3 = CARD_BG, Text = "TAT BLACK SCREEN", TextColor3 = GOLD, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 101}, BlackOverlay)
+Corner(ExitBlackBtn, 9); Stroke(ExitBlackBtn, GOLD, 1.4)
 
--- 2 HUD Modules
-local PerfF = mk("Frame", {Size = UDim2.new(0, 182, 0, 30), Position = UDim2.new(0, 14, 0, 48), BackgroundColor3 = BG, BackgroundTransparency = 0.1, BorderSizePixel = 0, Active = true}, SG)
-rnd(PerfF, 8); stk(PerfF, G, 1.3); drag(PerfF, PerfF)
-local PerfL = mk("TextLabel", {Size = UDim2.new(1, -10, 1, 0), Position = UDim2.new(0, 5, 0, 0), BackgroundTransparency = 1, Text = "FPS: -- | Ping: --ms", TextColor3 = Color3.fromRGB(100, 255, 145), Font = Enum.Font.GothamBold, TextSize = 12}, PerfF)
+-- Module 1: HUD FPS & Ping
+local PerfModule = Make("Frame", {Size = UDim2.new(0, 182, 0, 30), Position = UDim2.new(0, 14, 0, 48), BackgroundColor3 = BG_MAIN, BackgroundTransparency = 0.1, BorderSizePixel = 0, Active = true}, ScreenGui)
+Corner(PerfModule, 8); Stroke(PerfModule, GOLD, 1.3); MakeDraggable(PerfModule, PerfModule)
+local PerfLabel = Make("TextLabel", {Size = UDim2.new(1, -10, 1, 0), Position = UDim2.new(0, 5, 0, 0), BackgroundTransparency = 1, Text = "FPS: -- | Ping: --ms", TextColor3 = Color3.fromRGB(100, 255, 145), Font = Enum.Font.GothamBold, TextSize = 12}, PerfModule)
 
-local SpdF = mk("Frame", {Size = UDim2.new(0, 162, 0, 30), Position = UDim2.new(0, 14, 0, 84), BackgroundColor3 = BG, BackgroundTransparency = 0.1, BorderSizePixel = 0, Active = true}, SG)
-rnd(SpdF, 8); stk(SpdF, G, 1.3); drag(SpdF, SpdF)
-local SpdL = mk("TextLabel", {Size = UDim2.new(1, -10, 1, 0), Position = UDim2.new(0, 5, 0, 0), BackgroundTransparency = 1, Text = "Speed: 0.0 studs/s", TextColor3 = Color3.fromRGB(255, 232, 130), Font = Enum.Font.GothamBold, TextSize = 12}, SpdF)
+-- Module 2: HUD Speed (studs/s)
+local SpeedModule = Make("Frame", {Size = UDim2.new(0, 162, 0, 30), Position = UDim2.new(0, 14, 0, 84), BackgroundColor3 = BG_MAIN, BackgroundTransparency = 0.1, BorderSizePixel = 0, Active = true}, ScreenGui)
+Corner(SpeedModule, 8); Stroke(SpeedModule, GOLD, 1.3); MakeDraggable(SpeedModule, SpeedModule)
+local SpeedLabel = Make("TextLabel", {Size = UDim2.new(1, -10, 1, 0), Position = UDim2.new(0, 5, 0, 0), BackgroundTransparency = 1, Text = "Speed: 0.0 studs/s", TextColor3 = Color3.fromRGB(255, 232, 130), Font = Enum.Font.GothamBold, TextSize = 12}, SpeedModule)
 
--- Main Menu (Banana Dynamic 2 Nhánh)
-local OPEN_SZ = UDim2.new(0, 276, 0, 316)
-local Main = mk("Frame", {Size = OPEN_SZ, Position = UDim2.new(0.5, -138, 0.5, -158), BackgroundColor3 = BG, BorderSizePixel = 0, Active = true, ClipsDescendants = true}, SG)
-rnd(Main, 12); stk(Main, G, 1.8)
+-- Menu Chính (Banana Dynamic 2 Nhánh)
+local MENU_OPEN_SIZE = UDim2.new(0, 278, 0, 318)
+local MainFrame = Make("Frame", {Size = MENU_OPEN_SIZE, Position = UDim2.new(0.5, -139, 0.5, -159), BackgroundColor3 = BG_MAIN, BorderSizePixel = 0, Active = true, ClipsDescendants = true}, ScreenGui)
+Corner(MainFrame, 12); Stroke(MainFrame, GOLD, 1.8)
 
-local Header = mk("Frame", {Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = HD, BorderSizePixel = 0, Active = true}, Main)
-rnd(Header, 12); drag(Header, Main)
-mk("Frame", {Size = UDim2.new(1, -16, 0, 1), Position = UDim2.new(0, 8, 1, -1), BackgroundColor3 = G, BackgroundTransparency = 0.4, BorderSizePixel = 0}, Header)
+local Header = Make("Frame", {Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = BG_HEADER, BorderSizePixel = 0, Active = true}, MainFrame)
+Corner(Header, 12); MakeDraggable(Header, MainFrame)
+Make("Frame", {Size = UDim2.new(1, -16, 0, 1), Position = UDim2.new(0, 8, 1, -1), BackgroundColor3 = GOLD, BackgroundTransparency = 0.4, BorderSizePixel = 0}, Header)
 
-local BackBtn = mk("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(0, 8, 0.5, -13), BackgroundColor3 = CD, Text = "<", TextColor3 = G, Font = Enum.Font.GothamBlack, TextSize = 14, Visible = false}, Header)
-rnd(BackBtn, 7)
-local Title = mk("TextLabel", {Size = UDim2.new(1, -80, 0, 18), Position = UDim2.new(0, 12, 0, 4), BackgroundTransparency = 1, Text = "PHONGez4 • FPS V2", TextColor3 = G, Font = Enum.Font.GothamBlack, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left}, Header)
-local Sub = mk("TextLabel", {Size = UDim2.new(1, -80, 0, 13), Position = UDim2.new(0, 12, 0, 22), BackgroundTransparency = 1, Text = "Chon che do de bat dau", TextColor3 = Color3.fromRGB(165, 170, 190), Font = Enum.Font.GothamMedium, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left}, Header)
-local CloseBtn = mk("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0.5, -13), BackgroundColor3 = CD, Text = "-", TextColor3 = G, Font = Enum.Font.GothamBlack, TextSize = 16}, Header)
-rnd(CloseBtn, 7)
+local BackBtn = Make("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(0, 8, 0.5, -13), BackgroundColor3 = CARD_BG, Text = "<", TextColor3 = GOLD, Font = Enum.Font.GothamBlack, TextSize = 14, Visible = false}, Header)
+Corner(BackBtn, 7)
+local Title = Make("TextLabel", {Size = UDim2.new(1, -80, 0, 18), Position = UDim2.new(0, 12, 0, 4), BackgroundTransparency = 1, Text = "PHONGez4 • FPS V2", TextColor3 = GOLD, Font = Enum.Font.GothamBlack, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left}, Header)
+local SubTitle = Make("TextLabel", {Size = UDim2.new(1, -80, 0, 13), Position = UDim2.new(0, 12, 0, 22), BackgroundTransparency = 1, Text = "Chon che do de bat dau", TextColor3 = Color3.fromRGB(165, 170, 190), Font = Enum.Font.GothamMedium, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left}, Header)
+local CloseBtn = Make("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0.5, -13), BackgroundColor3 = CARD_BG, Text = "-", TextColor3 = GOLD, Font = Enum.Font.GothamBlack, TextSize = 16}, Header)
+Corner(CloseBtn, 7)
 
--- Nút Avatar Đen Trơn
-local AvtF = mk("Frame", {Size = UDim2.new(0, 48, 0, 48), Position = UDim2.new(0, 18, 0.5, -24), BackgroundColor3 = Color3.fromRGB(8, 8, 10), BorderSizePixel = 0, Active = true}, SG)
-rnd(AvtF, 1); stk(AvtF, Color3.fromRGB(48, 48, 56), 1.5)
-if AVT ~= "" then rnd(mk("ImageLabel", {Size = UDim2.new(1, -4, 1, -4), Position = UDim2.new(0, 2, 0, 2), BackgroundTransparency = 1, Image = AVT}, AvtF), 1) end
+-- Nút Avatar đen trơn (đặt sẵn mép phải cho đỡ đè icon game)
+local AvatarBtn = Make("Frame", {Name = "PhongAvatarToggle", Size = UDim2.new(0, 48, 0, 48), Position = UDim2.new(1, -66, 0.28, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 10), BorderSizePixel = 0, Active = true}, ScreenGui)
+Corner(AvatarBtn, 1); Stroke(AvatarBtn, Color3.fromRGB(48, 48, 56), 1.5)
+if AVATAR_IMAGE_ID ~= "" then
+    Corner(Make("ImageLabel", {Size = UDim2.new(1, -4, 1, -4), Position = UDim2.new(0, 2, 0, 2), BackgroundTransparency = 1, Image = AVATAR_IMAGE_ID}, AvatarBtn), 1)
+end
 
-local open = true
+local menuOpen = true
 local function ToggleMenu()
-    open = not open
-    if open then
-        Main.Visible = true
-        Main.Size = UDim2.new(0, 276, 0, 40)
-        Tw:Create(Main, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = OPEN_SZ}):Play()
+    menuOpen = not menuOpen
+    if menuOpen then
+        MainFrame.Visible = true
+        MainFrame.Size = UDim2.new(0, 278, 0, 40)
+        TweenService:Create(MainFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = MENU_OPEN_SIZE}):Play()
     else
-        local t = Tw:Create(Main, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(0, 276, 0, 0)})
-        t:Play()
-        t.Completed:Connect(function() if not open then Main.Visible = false end end)
+        local tw = TweenService:Create(MainFrame, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(0, 278, 0, 0)})
+        tw:Play()
+        tw.Completed:Connect(function() if not menuOpen then MainFrame.Visible = false end end)
     end
 end
-drag(AvtF, AvtF, ToggleMenu)
+MakeDraggable(AvatarBtn, AvatarBtn, ToggleMenu)
 CloseBtn.MouseButton1Click:Connect(ToggleMenu)
 
--- Body & Trang Home / Visual / FixLag
-local Body = mk("Frame", {Size = UDim2.new(1, 0, 1, -42), Position = UDim2.new(0, 0, 0, 42), BackgroundTransparency = 1}, Main)
-local Home = mk("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1}, Body)
+-- Body: Màn hình chọn 2 nhánh -> Visual / Fix Lag
+local Body = Make("Frame", {Size = UDim2.new(1, 0, 1, -42), Position = UDim2.new(0, 0, 0, 42), BackgroundTransparency = 1}, MainFrame)
+local HomePage = Make("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1}, Body)
 
-local function mkCard(t, d, col, y, cb)
-    local c = mk("TextButton", {Size = UDim2.new(1, -24, 0, 94), Position = UDim2.new(0, 12, 0, y), BackgroundColor3 = CD, Text = "", AutoButtonColor = false}, Home)
-    rnd(c, 10); stk(c, col, 1.5)
-    rnd(mk("Frame", {Size = UDim2.new(0, 5, 1, -20), Position = UDim2.new(0, 10, 0, 10), BackgroundColor3 = col, BorderSizePixel = 0}, c), 1)
-    mk("TextLabel", {Size = UDim2.new(1, -52, 0, 24), Position = UDim2.new(0, 24, 0, 14), BackgroundTransparency = 1, Text = t, TextColor3 = col, Font = Enum.Font.GothamBlack, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left}, c)
-    mk("TextLabel", {Size = UDim2.new(1, -52, 0, 38), Position = UDim2.new(0, 24, 0, 40), BackgroundTransparency = 1, Text = d, TextColor3 = Color3.fromRGB(190, 196, 215), Font = Enum.Font.GothamMedium, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top}, c)
-    mk("TextLabel", {Size = UDim2.new(0, 22, 1, 0), Position = UDim2.new(1, -28, 0, 0), BackgroundTransparency = 1, Text = ">", TextColor3 = col, Font = Enum.Font.GothamBlack, TextSize = 17}, c)
-    c.MouseButton1Click:Connect(cb)
+local function CreateCard(titleText, descText, accent, yPos, cb)
+    local card = Make("TextButton", {Size = UDim2.new(1, -24, 0, 94), Position = UDim2.new(0, 12, 0, yPos), BackgroundColor3 = CARD_BG, Text = "", AutoButtonColor = false}, HomePage)
+    Corner(card, 10); Stroke(card, accent, 1.5)
+    Corner(Make("Frame", {Size = UDim2.new(0, 5, 1, -20), Position = UDim2.new(0, 10, 0, 10), BackgroundColor3 = accent, BorderSizePixel = 0}, card), 1)
+    Make("TextLabel", {Size = UDim2.new(1, -52, 0, 24), Position = UDim2.new(0, 24, 0, 14), BackgroundTransparency = 1, Text = titleText, TextColor3 = accent, Font = Enum.Font.GothamBlack, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left}, card)
+    Make("TextLabel", {Size = UDim2.new(1, -52, 0, 38), Position = UDim2.new(0, 24, 0, 40), BackgroundTransparency = 1, Text = descText, TextColor3 = Color3.fromRGB(190, 196, 215), Font = Enum.Font.GothamMedium, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top}, card)
+    Make("TextLabel", {Size = UDim2.new(0, 22, 1, 0), Position = UDim2.new(1, -28, 0, 0), BackgroundTransparency = 1, Text = ">", TextColor3 = accent, Font = Enum.Font.GothamBlack, TextSize = 17}, card)
+    card.MouseButton1Click:Connect(cb)
 end
 
-rnd(mk("TextLabel", {Size = UDim2.new(1, -24, 0, 26), Position = UDim2.new(0, 12, 1, -34), BackgroundColor3 = HD, Text = "Anti-AFK: ON | Rejoin: ON | Particles: OFF", TextColor3 = Color3.fromRGB(120, 235, 160), Font = Enum.Font.GothamSemibold, TextSize = 10}, Home), 7)
+Corner(Make("TextLabel", {Size = UDim2.new(1, -24, 0, 26), Position = UDim2.new(0, 12, 1, -34), BackgroundColor3 = BG_HEADER, Text = "Anti-AFK: ON | Rejoin: ON | Particles: OFF", TextColor3 = Color3.fromRGB(120, 235, 160), Font = Enum.Font.GothamSemibold, TextSize = 10}, HomePage), 7)
 
-local QBar = mk("Frame", {Size = UDim2.new(1, -20, 0, 26), Position = UDim2.new(0, 10, 0, 6), BackgroundColor3 = HD, BorderSizePixel = 0, Visible = false}, Body)
-rnd(QBar, 7)
-local QV = mk("TextButton", {Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = HD, Text = "VISUAL", TextColor3 = Color3.fromRGB(175, 180, 200), Font = Enum.Font.GothamBlack, TextSize = 11, BorderSizePixel = 0}, QBar)
-local QF = mk("TextButton", {Size = UDim2.new(0.5, 0, 1, 0), Position = UDim2.new(0.5, 0, 0, 0), BackgroundColor3 = HD, Text = "FIX LAG", TextColor3 = Color3.fromRGB(175, 180, 200), Font = Enum.Font.GothamBlack, TextSize = 11, BorderSizePixel = 0}, QBar)
-rnd(QV, 7); rnd(QF, 7)
+local QuickBar = Make("Frame", {Size = UDim2.new(1, -20, 0, 26), Position = UDim2.new(0, 10, 0, 6), BackgroundColor3 = BG_HEADER, BorderSizePixel = 0, Visible = false}, Body)
+Corner(QuickBar, 7)
+local QuickVis = Make("TextButton", {Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = BG_HEADER, Text = "VISUAL", TextColor3 = Color3.fromRGB(175, 180, 200), Font = Enum.Font.GothamBlack, TextSize = 11, BorderSizePixel = 0}, QuickBar)
+local QuickFix = Make("TextButton", {Size = UDim2.new(0.5, 0, 1, 0), Position = UDim2.new(0.5, 0, 0, 0), BackgroundColor3 = BG_HEADER, Text = "FIX LAG", TextColor3 = Color3.fromRGB(175, 180, 200), Font = Enum.Font.GothamBlack, TextSize = 11, BorderSizePixel = 0}, QuickBar)
+Corner(QuickVis, 7); Corner(QuickFix, 7)
 
-local function mkScroll()
-    local s = mk("ScrollingFrame", {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = G, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false}, Body)
-    mk("UIListLayout", {Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, s)
-    mk("UIPadding", {PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, s)
-    return s
+local function CreateScroll()
+    local sc = Make("ScrollingFrame", {Size = UDim2.new(1, 0, 1, -38), Position = UDim2.new(0, 0, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = GOLD, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, Visible = false}, Body)
+    Make("UIListLayout", {Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, sc)
+    Make("UIPadding", {PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, sc)
+    return sc
 end
-local VisSc, FixSc = mkScroll(), mkScroll()
+local VisualScroll, FixLagScroll = CreateScroll(), CreateScroll()
 
-local function OpenPage(m)
-    local isH, isV = m == "Home", m == "Visual"
-    Home.Visible, QBar.Visible, BackBtn.Visible = isH, not isH, not isH
-    VisSc.Visible, FixSc.Visible = (not isH and isV), (not isH and not isV)
-    local x = isH and 12 or 40
-    Title.Position, Sub.Position = UDim2.new(0, x, 0, 4), UDim2.new(0, x, 0, 22)
-    Sub.Text = isH and "Chon che do de bat dau" or (isV and "VISUAL & COMBAT" or "FIX LAG & TREO MAY")
-    QV.BackgroundColor3, QV.TextColor3 = isV and G or HD, isV and BG or Color3.fromRGB(175, 180, 200)
-    QF.BackgroundColor3, QF.TextColor3 = (not isV) and G or HD, (not isV) and BG or Color3.fromRGB(175, 180, 200)
+local function OpenPage(mode)
+    local isHome, isVis = mode == "Home", mode == "Visual"
+    HomePage.Visible, QuickBar.Visible, BackBtn.Visible = isHome, not isHome, not isHome
+    VisualScroll.Visible, FixLagScroll.Visible = (not isHome and isVis), (not isHome and not isVis)
+    local x = isHome and 12 or 40
+    Title.Position, SubTitle.Position = UDim2.new(0, x, 0, 4), UDim2.new(0, x, 0, 22)
+    SubTitle.Text = isHome and "Chon che do de bat dau" or (isVis and "VISUAL & COMBAT" or "FIX LAG & TREO MAY")
+    QuickVis.BackgroundColor3, QuickVis.TextColor3 = isVis and GOLD or BG_HEADER, isVis and BG_MAIN or Color3.fromRGB(175, 180, 200)
+    QuickFix.BackgroundColor3, QuickFix.TextColor3 = (not isVis) and GOLD or BG_HEADER, (not isVis) and BG_MAIN or Color3.fromRGB(175, 180, 200)
 end
 
-mkCard("VISUAL", "HUD FPS/Ping, Speed (studs/s), ESP Xuyen Tuong & Hitbox.", G, 14, function() OpenPage("Visual") end)
-mkCard("FIX LAG", "Tat cung Particles, Potato, Black Screen, Anti-AFK & Hop.", Color3.fromRGB(85, 220, 155), 118, function() OpenPage("FixLag") end)
+CreateCard("VISUAL", "HUD FPS/Ping, Speed (studs/s), ESP Xuyen Tuong & Hitbox.", GOLD, 14, function() OpenPage("Visual") end)
+CreateCard("FIX LAG", "Diet Particles, Potato, An Pet/Dmg, Auto Walk & Treo May.", Color3.fromRGB(85, 220, 155), 118, function() OpenPage("FixLag") end)
 BackBtn.MouseButton1Click:Connect(function() OpenPage("Home") end)
-QV.MouseButton1Click:Connect(function() OpenPage("Visual") end)
-QF.MouseButton1Click:Connect(function() OpenPage("FixLag") end)
+QuickVis.MouseButton1Click:Connect(function() OpenPage("Visual") end)
+QuickFix.MouseButton1Click:Connect(function() OpenPage("FixLag") end)
 
--- UI Builders (hỗ trợ cắm Plugin)
-local ord = {Visual = 0, FixLag = 0}
-local function br(n) ord[n] = (ord[n] or 0) + 1 return n == "Visual" and VisSc or FixSc, ord[n] end
-
-local function AddSection(n, t)
-    local s, o = br(n)
-    return mk("TextLabel", {Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "— " .. t .. " —", TextColor3 = G, Font = Enum.Font.GothamBlack, TextSize = 11, LayoutOrder = o}, s)
+-- Bộ tạo UI (dùng chung cho cả Plugin sau này)
+local orders = {Visual = 0, FixLag = 0}
+local function GetBranch(name)
+    orders[name] = (orders[name] or 0) + 1
+    return name == "Visual" and VisualScroll or FixLagScroll, orders[name]
 end
 
-local function AddButton(n, t, col, cb)
-    local s, o = br(n)
-    local b = mk("TextButton", {Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = CD, Text = t, TextColor3 = Color3.fromRGB(245, 245, 252), Font = Enum.Font.GothamBold, TextSize = 12, LayoutOrder = o}, s)
-    rnd(b, 8); stk(b, col or Color3.fromRGB(65, 68, 84), 1.2)
-    b.MouseButton1Click:Connect(function() cb(b) end)
-    return b
+local function AddSection(branch, text)
+    local sc, ord = GetBranch(branch)
+    return Make("TextLabel", {Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "— " .. text .. " —", TextColor3 = GOLD, Font = Enum.Font.GothamBlack, TextSize = 11, LayoutOrder = ord}, sc)
 end
 
-local function AddToggle(n, t, def, cb)
-    local s, o = br(n)
-    local st = def or false
-    local r = mk("TextButton", {Size = UDim2.new(1, 0, 0, 33), BackgroundColor3 = CD, Text = "", AutoButtonColor = false, LayoutOrder = o}, s)
-    rnd(r, 8)
-    local sk = stk(r, st and G or Color3.fromRGB(46, 50, 64), 1.1)
-    local lb = mk("TextLabel", {Size = UDim2.new(1, -56, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = t, TextColor3 = st and Color3.fromRGB(255, 245, 210) or Color3.fromRGB(220, 224, 238), Font = Enum.Font.GothamSemibold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left}, r)
-    local pl = mk("Frame", {Size = UDim2.new(0, 38, 0, 18), Position = UDim2.new(1, -46, 0.5, -9), BackgroundColor3 = st and G or OF, BorderSizePixel = 0}, r)
-    rnd(pl, 1)
-    local kn = mk("Frame", {Size = UDim2.new(0, 12, 0, 12), Position = st and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6), BackgroundColor3 = st and BG or Color3.fromRGB(225, 228, 238), BorderSizePixel = 0}, pl)
-    rnd(kn, 1)
-    local function set(v, fire)
-        st = v
-        Tw:Create(pl, TweenInfo.new(0.13), {BackgroundColor3 = st and G or OF}):Play()
-        Tw:Create(kn, TweenInfo.new(0.13), {Position = st and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6), BackgroundColor3 = st and BG or Color3.fromRGB(225, 228, 238)}):Play()
-        sk.Color, lb.TextColor3 = st and G or Color3.fromRGB(46, 50, 64), st and Color3.fromRGB(255, 245, 210) or Color3.fromRGB(220, 224, 238)
-        if fire then cb(st) end
+local function AddButton(branch, text, color, cb)
+    local sc, ord = GetBranch(branch)
+    local btn = Make("TextButton", {Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = CARD_BG, Text = text, TextColor3 = Color3.fromRGB(245, 245, 252), Font = Enum.Font.GothamBold, TextSize = 12, LayoutOrder = ord}, sc)
+    Corner(btn, 8); Stroke(btn, color or Color3.fromRGB(65, 68, 84), 1.2)
+    btn.MouseButton1Click:Connect(function() cb(btn) end)
+    return btn
+end
+
+local function AddToggle(branch, text, default, cb)
+    local sc, ord = GetBranch(branch)
+    local state = default or false
+    local row = Make("TextButton", {Size = UDim2.new(1, 0, 0, 33), BackgroundColor3 = CARD_BG, Text = "", AutoButtonColor = false, LayoutOrder = ord}, sc)
+    Corner(row, 8)
+    local st = Stroke(row, state and GOLD or Color3.fromRGB(46, 50, 64), 1.1)
+    local lbl = Make("TextLabel", {Size = UDim2.new(1, -56, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = text, TextColor3 = state and Color3.fromRGB(255, 245, 210) or Color3.fromRGB(220, 224, 238), Font = Enum.Font.GothamSemibold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left}, row)
+    local pill = Make("Frame", {Size = UDim2.new(0, 38, 0, 18), Position = UDim2.new(1, -46, 0.5, -9), BackgroundColor3 = state and GOLD or OFF_BG, BorderSizePixel = 0}, row)
+    Corner(pill, 1)
+    local knob = Make("Frame", {Size = UDim2.new(0, 12, 0, 12), Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6), BackgroundColor3 = state and BG_MAIN or Color3.fromRGB(225, 228, 238), BorderSizePixel = 0}, pill)
+    Corner(knob, 1)
+
+    local function SetState(val, fire)
+        state = val
+        TweenService:Create(pill, TweenInfo.new(0.13), {BackgroundColor3 = state and GOLD or OFF_BG}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.13), {Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6), BackgroundColor3 = state and BG_MAIN or Color3.fromRGB(225, 228, 238)}):Play()
+        st.Color, lbl.TextColor3 = state and GOLD or Color3.fromRGB(46, 50, 64), state and Color3.fromRGB(255, 245, 210) or Color3.fromRGB(220, 224, 238)
+        if fire then cb(state) end
     end
-    r.MouseButton1Click:Connect(function() set(not st, true) end)
-    return r, set
+    row.MouseButton1Click:Connect(function() SetState(not state, true) end)
+    return row, SetState
+end
+-- Trạng thái toàn hệ thống
+local killParticles, deepParticleOn, isUltra, autoClean = true, false, false, false
+local hidePlayersOn, hideDmgOn, blackOn, autoWalkOn = false, false, false, false
+local hitboxOn, hitboxSize, espOn = false, 12, false
+local antiAfkOn, autoRejoinOn, autoExecOn = true, true, true
+local blackStart = os.clock()
+local rng = Random.new()
+local hookedVfx = setmetatable({}, {__mode = "k"})
+
+local function IsVfx(o)
+    return o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Beam") or o:IsA("Fire") or o:IsA("Smoke") or o:IsA("Sparkles")
 end
 
--- Biến trạng thái & Lõi xử lý
-local killPart, ultra, autoClean, blkOn, blkT = true, false, false, false, os.clock()
-local hbOn, hbSz, espOn, afkOn, rjOn, execOn = false, 12, false, true, true, true
+-- Diệt Particles thường & Siêu Diệt (Rate=0 + khóa Enabled)
+local function NukeVfx(o)
+    if not IsVfx(o) then return end
+    pcall(function()
+        o.Enabled = false
+        if deepParticleOn and o:IsA("ParticleEmitter") then
+            o.Rate = 0
+            o.Lifetime = NumberRange.new(0)
+        end
+    end)
+    if deepParticleOn and not hookedVfx[o] then
+        hookedVfx[o] = true
+        o:GetPropertyChangedSignal("Enabled"):Connect(function()
+            if ScreenGui.Parent and deepParticleOn and o.Enabled then o.Enabled = false end
+        end)
+    end
+end
 
-local function isPart(o) return o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Beam") or o:IsA("Fire") or o:IsA("Smoke") or o:IsA("Sparkles") end
-local function purgeParticles()
+local function ScanParticles()
     task.spawn(function()
-        local d = WS:GetDescendants()
-        for i = 1, #d do if isPart(d[i]) then d[i].Enabled = false end if i % 400 == 0 then task.wait() end end
+        local list = Workspace:GetDescendants()
+        for i = 1, #list do
+            if not ScreenGui.Parent then break end
+            if IsVfx(list[i]) then NukeVfx(list[i]) end
+            if i % 400 == 0 then task.wait() end
+        end
     end)
 end
-purgeParticles()
+ScanParticles()
 
+-- Auto Execute + Anti-AFK 2 lớp + Auto Rejoin
 local qtp = queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-local function qSelf() if execOn and qtp and URL ~= "" then pcall(qtp, 'loadstring(game:HttpGet("' .. URL .. '"))()') end end
+local function QueueSelf()
+    if autoExecOn and qtp and SCRIPT_URL ~= "" then
+        pcall(qtp, 'loadstring(game:HttpGet("' .. SCRIPT_URL .. '"))()')
+    end
+end
 
--- Anti-AFK 2 lớp + Auto Rejoin
-pcall(function() if getconnections then for _, c in ipairs(getconnections(LP.Idled)) do if c.Disable then c:Disable() end end end end)
-LP.Idled:Connect(function() if afkOn then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.new()) end) end end)
+pcall(function()
+    if getconnections then
+        for _, c in ipairs(getconnections(LocalPlayer.Idled)) do
+            if c.Disable then c:Disable() end
+        end
+    end
+end)
+LocalPlayer.Idled:Connect(function()
+    if ScreenGui.Parent and antiAfkOn then
+        pcall(function() VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end)
+    end
+end)
 
-local rjing = false
-local function doRejoin()
-    if not rjOn or rjing then return end
-    rjing = true; qSelf()
+local rejoining = false
+local function TriggerRejoin()
+    if not ScreenGui.Parent or not autoRejoinOn or rejoining then return end
+    rejoining = true; QueueSelf()
     task.spawn(function()
         task.wait(1.5)
         local ok = pcall(function()
-            if #Plrs:GetPlayers() <= 1 then TS:Teleport(game.PlaceId, LP) else TS:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP) end
+            if #Players:GetPlayers() <= 1 then TeleportService:Teleport(game.PlaceId, LocalPlayer)
+            else TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end
         end)
-        if not ok then pcall(function() TS:Teleport(game.PlaceId, LP) end) end
-        task.wait(5); rjing = false
+        if not ok then pcall(function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end) end
+        task.wait(5); rejoining = false
     end)
 end
-GS.ErrorMessageChanged:Connect(function(m) if rjOn and m and m ~= "" then doRejoin() end end)
-pcall(function() CG:WaitForChild("RobloxPromptGui", 5):WaitForChild("promptOverlay", 5).ChildAdded:Connect(function(c) if rjOn and c.Name == "ErrorPrompt" then doRejoin() end end) end)
-TS.TeleportInitFailed:Connect(function() if rjOn then qSelf(); task.wait(3); pcall(function() TS:Teleport(game.PlaceId, LP) end) end end)
+GuiService.ErrorMessageChanged:Connect(function(m) if autoRejoinOn and m and m ~= "" then TriggerRejoin() end end)
+pcall(function()
+    CoreGui:WaitForChild("RobloxPromptGui", 5):WaitForChild("promptOverlay", 5).ChildAdded:Connect(function(c)
+        if autoRejoinOn and c.Name == "ErrorPrompt" then TriggerRejoin() end
+    end)
+end)
+TeleportService.TeleportInitFailed:Connect(function()
+    if ScreenGui.Parent and autoRejoinOn then
+        QueueSelf(); task.wait(3)
+        pcall(function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
+    end
+end)
 
--- Fix Lag Core
-local function opt(o, u)
-    if isPart(o) then o.Enabled = false return end
+-- Fix Lag, Ẩn Người Chơi/Pet & Tắt Số Damage
+local function OptimizeObj(o, u)
+    if IsVfx(o) then NukeVfx(o) return end
     if o:IsA("BasePart") then
         if o.Name == "HumanoidRootPart" and o.Parent and o.Parent:FindFirstChildOfClass("Humanoid") then return end
         o.CastShadow = false
@@ -237,30 +331,66 @@ local function opt(o, u)
             o.Material, o.Reflectance = Enum.Material.SmoothPlastic, 0
             if o:IsA("MeshPart") then pcall(function() o.TextureID = "" end) end
         end
-    elseif u and (o:IsA("Decal") or o:IsA("Texture")) then o.Transparency = 1 end
+    elseif u and (o:IsA("Decal") or o:IsA("Texture")) then
+        o.Transparency = 1
+    end
 end
 
-local function fixLag(u)
-    ultra, Light.GlobalShadows, Light.FogEnd, Light.Brightness = u, false, u and 300 or 500, 1
+local function ActivateFixLag(u)
+    isUltra, Lighting.GlobalShadows, Lighting.FogEnd, Lighting.Brightness = u, false, u and 300 or 500, 1
     pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
-    for _, v in ipairs(Light:GetChildren()) do
+    for _, v in ipairs(Lighting:GetChildren()) do
         if v:IsA("PostEffect") then v.Enabled = false elseif v:IsA("Atmosphere") then v.Density = 0 end
     end
     task.spawn(function()
-        local d = WS:GetDescendants()
-        for i = 1, #d do opt(d[i], u) if i % 400 == 0 then task.wait() end end
+        local d = Workspace:GetDescendants()
+        for i = 1, #d do OptimizeObj(d[i], u) if i % 400 == 0 then task.wait() end end
     end)
 end
 
--- Hitbox & ESP Core
-local function updCombat(plr, ch)
-    if not ch or plr == LP then return end
+local function SetModelHidden(model, hidden)
+    if not model then return end
+    for _, o in ipairs(model:GetDescendants()) do
+        if o:IsA("BasePart") then o.LocalTransparencyModifier = hidden and 1 or 0
+        elseif o:IsA("Decal") or o:IsA("Texture") then o.Transparency = hidden and 1 or 0
+        elseif o:IsA("BillboardGui") and o.Name ~= "P_Tag" then o.Enabled = not hidden end
+    end
+end
+
+local function RefreshHidden()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then SetModelHidden(plr.Character, hidePlayersOn) end
+    end
+    local myName, myId = LocalPlayer.Name, tostring(LocalPlayer.UserId)
+    for _, folderName in ipairs({"Pets", "Shadows", "PlayerPets", "Summons"}) do
+        local folder = Workspace:FindFirstChild(folderName)
+        if folder then
+            for _, item in ipairs(folder:GetChildren()) do
+                if not string.find(item.Name, myName, 1, true) and not string.find(item.Name, myId, 1, true) then
+                    SetModelHidden(item, hidePlayersOn)
+                end
+            end
+        end
+    end
+end
+
+local function HideDamageGui(o)
+    if not hideDmgOn or not o:IsA("BillboardGui") or o.Name == "P_Tag" then return end
+    local model = o.Parent and o.Parent:FindFirstAncestorOfClass("Model")
+    if not (model and Players:GetPlayerFromCharacter(model)) then
+        pcall(function() o.Enabled = false end)
+    end
+end
+
+-- Hitbox & ESP
+local function UpdateCombat(plr, ch)
+    if not ch or plr == LocalPlayer then return end
     local hrp = ch:FindFirstChild("HumanoidRootPart")
     if hrp and hrp:IsA("BasePart") then
         pcall(function()
-            hrp.Size = hbOn and Vector3.new(hbSz, hbSz, hbSz) or Vector3.new(2, 2, 1)
-            hrp.Transparency, hrp.CanCollide = hbOn and 0.65 or 1, false
-            if hbOn then hrp.Color, hrp.Material = Color3.fromRGB(255, 65, 95), Enum.Material.Neon end
+            hrp.Size = hitboxOn and Vector3.new(hitboxSize, hitboxSize, hitboxSize) or Vector3.new(2, 2, 1)
+            hrp.Transparency, hrp.CanCollide = hitboxOn and 0.65 or 1, false
+            if hitboxOn then hrp.Color, hrp.Material = Color3.fromRGB(255, 65, 95), Enum.Material.Neon end
         end)
     end
     local hl, hd = ch:FindFirstChild("P_HL"), ch:FindFirstChild("Head")
@@ -268,23 +398,36 @@ local function updCombat(plr, ch)
         if hl then hl:Destroy() end
         if hd and hd:FindFirstChild("P_Tag") then hd.P_Tag:Destroy() end
     else
-        if not hl then mk("Highlight", {Name = "P_HL", FillColor = G, OutlineColor = Color3.new(1, 1, 1), FillTransparency = 0.55, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop}, ch) end
+        if not hl then Make("Highlight", {Name = "P_HL", FillColor = GOLD, OutlineColor = Color3.new(1, 1, 1), FillTransparency = 0.55, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop}, ch) end
         if hd and not hd:FindFirstChild("P_Tag") then
-            local bb = mk("BillboardGui", {Name = "P_Tag", Size = UDim2.new(0, 140, 0, 34), StudsOffset = Vector3.new(0, 2.6, 0), AlwaysOnTop = true}, hd)
-            mk("TextLabel", {Name = "T", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.2, Font = Enum.Font.GothamBold, TextSize = 11, Text = plr.DisplayName}, bb)
+            local bb = Make("BillboardGui", {Name = "P_Tag", Size = UDim2.new(0, 140, 0, 34), StudsOffset = Vector3.new(0, 2.6, 0), AlwaysOnTop = true}, hd)
+            Make("TextLabel", {Name = "T", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.2, Font = Enum.Font.GothamBold, TextSize = 11, Text = plr.DisplayName}, bb)
         end
     end
 end
-local function refreshAll() for _, p in ipairs(Plrs:GetPlayers()) do if p ~= LP and p.Character then updCombat(p, p.Character) end end end
-local function hookPlr(p) if p ~= LP then p.CharacterAdded:Connect(function(c) c:WaitForChild("HumanoidRootPart", 5); task.wait(0.15); if hbOn or espOn then updCombat(p, c) end end) end end
-for _, p in ipairs(Plrs:GetPlayers()) do hookPlr(p) end
-Plrs.PlayerAdded:Connect(hookPlr)
+
+local function RefreshCombat()
+    for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer and p.Character then UpdateCombat(p, p.Character) end end
+end
+
+local function HookPlayer(p)
+    if p == LocalPlayer then return end
+    p.CharacterAdded:Connect(function(c)
+        c:WaitForChild("HumanoidRootPart", 5); task.wait(0.2)
+        if not ScreenGui.Parent then return end
+        if hitboxOn or espOn then UpdateCombat(p, c) end
+        if hidePlayersOn then SetModelHidden(c, true) end
+    end)
+end
+for _, p in ipairs(Players:GetPlayers()) do HookPlayer(p) end
+Players.PlayerAdded:Connect(HookPlayer)
 
 -- Server Hop
-local function hop(mode, btn)
+local function ServerHop(mode, btn)
     local old = btn.Text; btn.Text = "Dang quet server..."
     task.spawn(function()
-        local ok, res = pcall(function() return HS:JSONDecode(game:HttpGet(("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&limit=100"):format(game.PlaceId, mode == "low" and "Asc" or "Desc"))) end)
+        local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&limit=100"):format(game.PlaceId, mode == "low" and "Asc" or "Desc")
+        local ok, res = pcall(function() return HttpService:JSONDecode(game:HttpGet(url)) end)
         if ok and res and res.data then
             local id, best = nil, mode == "low" and math.huge or -1
             for _, s in ipairs(res.data) do
@@ -292,7 +435,7 @@ local function hop(mode, btn)
                     if (mode == "low" and s.playing < best) or (mode == "max" and s.playing > best) then best, id = s.playing, s.id end
                 end
             end
-            if id then qSelf(); btn.Text = ("Dang nhay (%d)..."):format(best); pcall(function() TS:TeleportToPlaceInstance(game.PlaceId, id, LP) end); task.wait(3); btn.Text = old return end
+            if id then QueueSelf(); btn.Text = ("Dang nhay (%d)..."):format(best); pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, id, LocalPlayer) end); task.wait(3); btn.Text = old return end
         end
         btn.Text = "Khong tim thay!"; task.wait(2); btn.Text = old
     end)
@@ -300,82 +443,89 @@ end
 
 -- Dựng Nhánh 1: VISUAL
 AddSection("Visual", "HUD & COMBAT")
-AddToggle("Visual", "HUD FPS & Ping", true, function(v) PerfF.Visible = v end)
-AddToggle("Visual", "HUD Speed (studs/s)", true, function(v) SpdF.Visible = v end)
-AddToggle("Visual", "ESP Xuyen Tuong", false, function(v) espOn = v; refreshAll() end)
-AddToggle("Visual", "Hitbox Hien Hinh", false, function(v) hbOn = v; refreshAll() end)
+AddToggle("Visual", "HUD FPS & Ping", true, function(on) PerfModule.Visible = on end)
+AddToggle("Visual", "HUD Speed (studs/s)", true, function(on) SpeedModule.Visible = on end)
+AddToggle("Visual", "ESP Xuyen Tuong", false, function(on) espOn = on; RefreshCombat() end)
+AddToggle("Visual", "Hitbox Hien Hinh", false, function(on) hitboxOn = on; RefreshCombat() end)
 
-local sv, so = br("Visual")
-local sRow = mk("Frame", {Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = so}, sv)
-local sDn = mk("TextButton", {Size = UDim2.new(0, 42, 1, 0), BackgroundColor3 = CD, Text = "-2", TextColor3 = G, Font = Enum.Font.GothamBold, TextSize = 13}, sRow)
-local sLb = mk("TextLabel", {Size = UDim2.new(1, -92, 1, 0), Position = UDim2.new(0, 46, 0, 0), BackgroundColor3 = CD, Text = "Size Hitbox: 12", TextColor3 = Color3.fromRGB(240, 242, 250), Font = Enum.Font.GothamSemibold, TextSize = 12}, sRow)
-local sUp = mk("TextButton", {Size = UDim2.new(0, 42, 1, 0), Position = UDim2.new(1, -42, 0, 0), BackgroundColor3 = CD, Text = "+2", TextColor3 = G, Font = Enum.Font.GothamBold, TextSize = 13}, sRow)
-rnd(sDn, 7); rnd(sLb, 7); rnd(sUp, 7); stk(sDn, OF, 1); stk(sUp, OF, 1)
-sDn.MouseButton1Click:Connect(function() hbSz = math.max(4, hbSz - 2); sLb.Text = "Size Hitbox: " .. hbSz; if hbOn then refreshAll() end end)
-sUp.MouseButton1Click:Connect(function() hbSz = math.min(50, hbSz + 2); sLb.Text = "Size Hitbox: " .. hbSz; if hbOn then refreshAll() end end)
+local sV, oSz = GetBranch("Visual")
+local SzR = Make("Frame", {Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, LayoutOrder = oSz}, sV)
+local BDown = Make("TextButton", {Size = UDim2.new(0, 44, 1, 0), BackgroundColor3 = CARD_BG, Text = "-2", TextColor3 = GOLD, Font = Enum.Font.GothamBold, TextSize = 13}, SzR); Corner(BDown, 8); Stroke(BDown, Color3.fromRGB(55, 58, 72))
+local SzL = Make("TextLabel", {Size = UDim2.new(1, -98, 1, 0), Position = UDim2.new(0, 49, 0, 0), BackgroundColor3 = CARD_BG, Text = "Size Hitbox: " .. hitboxSize, TextColor3 = Color3.fromRGB(240, 242, 250), Font = Enum.Font.GothamSemibold, TextSize = 12}, SzR); Corner(SzL, 8)
+local BUp = Make("TextButton", {Size = UDim2.new(0, 44, 1, 0), Position = UDim2.new(1, -44, 0, 0), BackgroundColor3 = CARD_BG, Text = "+2", TextColor3 = GOLD, Font = Enum.Font.GothamBold, TextSize = 13}, SzR); Corner(BUp, 8); Stroke(BUp, Color3.fromRGB(55, 58, 72))
+BDown.MouseButton1Click:Connect(function() hitboxSize = math.max(4, hitboxSize - 2); SzL.Text = "Size Hitbox: " .. hitboxSize; if hitboxOn then RefreshCombat() end end)
+BUp.MouseButton1Click:Connect(function() hitboxSize = math.min(50, hitboxSize + 2); SzL.Text = "Size Hitbox: " .. hitboxSize; if hitboxOn then RefreshCombat() end end)
 
--- Dựng Nhánh 2: FIX LAG & TREO MÁY
+-- Dựng Nhánh 2: FIX LAG & SIMULATOR & TREO MÁY
 AddSection("FixLag", "TOI UU DO HOA")
-local b1, b2
-b1 = AddButton("FixLag", "Fix Lag Nhe (Giu Texture)", Color3.fromRGB(70, 145, 255), function(b) fixLag(false); b.Text = "[OK] Fix Lag Nhe"; b2.Text = "Sieu Muot (Potato Mode)" end)
-b2 = AddButton("FixLag", "Sieu Muot (Potato Mode)", Color3.fromRGB(240, 85, 75), function(b) fixLag(true); b.Text = "[OK] Potato Mode"; b1.Text = "Fix Lag Nhe (Giu Texture)" end)
-AddToggle("FixLag", "Tat Cung Particles (Auto)", true, function(v) killPart = v; if v then purgeParticles() end end)
-AddToggle("FixLag", "Auto Clean (Chan lag moi)", false, function(v) autoClean = v end)
+local bRef, uRef
+bRef = AddButton("FixLag", "Fix Lag Nhe (Giu Texture)", Color3.fromRGB(70, 145, 255), function(b) ActivateFixLag(false); b.Text = "[OK] Da Bat Fix Lag Nhe!"; if uRef then uRef.Text = "Sieu Muot (Potato Mode)" end end)
+uRef = AddButton("FixLag", "Sieu Muot (Potato Mode)", Color3.fromRGB(240, 85, 75), function(b) ActivateFixLag(true); b.Text = "[OK] Da Bat Potato Mode!"; if bRef then bRef.Text = "Fix Lag Nhe (Giu Texture)" end end)
+AddToggle("FixLag", "Tat Cung Particles (Auto)", true, function(on) killParticles = on; if on then ScanParticles() end end)
+AddToggle("FixLag", "Sieu Diet Particles (Rate=0)", false, function(on) deepParticleOn = on; if on then ScanParticles() end end)
+AddToggle("FixLag", "Auto Clean (Chan lag moi)", false, function(on) autoClean = on end)
+AddToggle("FixLag", "An Nguoi Choi & Pet Khac", false, function(on) hidePlayersOn = on; RefreshHidden() end)
+AddToggle("FixLag", "Tat So Nhay Damage", false, function(on)
+    hideDmgOn = on
+    if on then task.spawn(function() for _, o in ipairs(Workspace:GetDescendants()) do if not hideDmgOn then break end HideDamageGui(o) end end) end
+end)
 
 AddSection("FixLag", "TREO MAY & SERVER")
-local _, setBlk = AddToggle("FixLag", "Black Screen (Sieu mat)", false, function(v)
-    blkOn, Blk.Visible = v, v
-    if v then blkT = os.clock() end
-    pcall(function() RS:Set3dRenderingEnabled(not v) end)
+local _, setBlk = AddToggle("FixLag", "Black Screen (Sieu mat may)", false, function(on)
+    blackOn, BlackOverlay.Visible = on, on
+    if on then blackStart = os.clock() end
+    pcall(function() RunService:Set3dRenderingEnabled(not on) end)
 end)
-ExitBlk.MouseButton1Click:Connect(function() setBlk(false, true) end)
-AddToggle("FixLag", "Anti-AFK (Tu bat san)", true, function(v) afkOn = v end)
-AddToggle("FixLag", "Auto Rejoin Khi Bi Kick", true, function(v) rjOn = v end)
-AddToggle("FixLag", "Auto Execute (Tu nap lai)", true, function(v) execOn = v end)
-AddButton("FixLag", "Rejoin Server Hien Tai", G, function(b) qSelf(); b.Text = "Dang vao lai..."; pcall(function() TS:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP) end) end)
-AddButton("FixLag", "Server Hop (It Nguoi)", Color3.fromRGB(70, 215, 150), function(b) hop("low", b) end)
-AddButton("FixLag", "Server Hop (Dong Nguoi)", Color3.fromRGB(255, 130, 60), function(b) hop("max", b) end)
+ExitBlackBtn.MouseButton1Click:Connect(function() setBlk(false, true) end)
+AddToggle("FixLag", "Auto Walk (Random 2 studs)", false, function(on) autoWalkOn = on end)
+AddToggle("FixLag", "Anti-AFK (Tu bat san)", true, function(on) antiAfkOn = on end)
+AddToggle("FixLag", "Auto Rejoin Khi Bi Kick", true, function(on) autoRejoinOn = on end)
+AddToggle("FixLag", "Auto Execute (Tu nap lai)", true, function(on) autoExecOn = on end)
+AddButton("FixLag", "Rejoin Server Hien Tai", GOLD, function(b) QueueSelf(); b.Text = "Dang vao lai..."; pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end) end)
+AddButton("FixLag", "Server Hop (It Nguoi)", Color3.fromRGB(70, 215, 150), function(b) ServerHop("low", b) end)
+AddButton("FixLag", "Server Hop (Dong Nguoi)", Color3.fromRGB(255, 130, 60), function(b) ServerHop("max", b) end)
 
--- Vòng lặp nhẹ (gộp gọn 2 vòng lặp)
-local fps = 0
-RS.RenderStepped:Connect(function() fps += 1 end)
+-- Vòng lặp cập nhật (FPS/Ping, Speed, Combat, Auto Walk)
+local frames = 0
+RunService.RenderStepped:Connect(function() frames += 1 end)
+
 task.spawn(function()
     while task.wait(1) do
-        if not SG.Parent then break end
-        local ping = math.floor(LP:GetNetworkPing() * 1000)
-        PerfL.Text = ("FPS: %d | Ping: %dms"):format(fps, ping)
-        PerfL.TextColor3 = fps >= 50 and Color3.fromRGB(100, 255, 145) or (fps >= 30 and Color3.fromRGB(255, 220, 80) or Color3.fromRGB(255, 90, 90))
-        if blkOn then
-            local e = math.floor(os.clock() - blkT)
-            BlkTxt.Text = ("Treo: %02d:%02d:%02d | Ping: %dms"):format(e / 3600, (e % 3600) / 60, e % 60, ping)
+        if not ScreenGui.Parent then break end
+        local p = math.floor(LocalPlayer:GetNetworkPing() * 1000)
+        PerfLabel.Text = ("FPS: %d  |  Ping: %dms"):format(frames, p)
+        PerfLabel.TextColor3 = frames >= 50 and Color3.fromRGB(100, 255, 145) or (frames >= 30 and Color3.fromRGB(255, 220, 80) or Color3.fromRGB(255, 90, 90))
+        if blackOn then
+            local e = math.floor(os.clock() - blackStart)
+            BlackStats.Text = ("Treo: %02d:%02d:%02d  |  Ping: %dms"):format(math.floor(e/3600), math.floor((e%3600)/60), e%60, p)
         end
-        fps = 0
+        frames = 0
     end
 end)
 
 task.spawn(function()
-    while task.wait(0.15) do
-        if not SG.Parent then break end
-        if not blkOn then
-            local mc = LP.Character
-            local mh = mc and mc:FindFirstChild("HumanoidRootPart")
-            if SpdF.Visible then
-                local v = mh and mh.AssemblyLinearVelocity
-                SpdL.Text = ("Speed: %.1f studs/s"):format(v and Vector3.new(v.X, 0, v.Z).Magnitude or 0)
-            end
-            if espOn or hbOn then
-                for _, p in ipairs(Plrs:GetPlayers()) do
-                    if p ~= LP and p.Character then
-                        local ch = p.Character
-                        updCombat(p, ch)
-                        if espOn then
-                            local hd, hrp, hum = ch:FindFirstChild("Head"), ch:FindFirstChild("HumanoidRootPart"), ch:FindFirstChildOfClass("Humanoid")
-                            local tg = hd and hd:FindFirstChild("P_Tag")
-                            if tg and tg:FindFirstChild("T") then
-                                local hp = (hum and hum.MaxHealth > 0) and math.floor(hum.Health / hum.MaxHealth * 100) or 0
-                                local dst = (mh and hrp) and math.floor((mh.Position - hrp.Position).Magnitude) or 0
-                                tg.T.Text = ("%s\nHP: %d%% | %dm"):format(p.DisplayName, hp, dst)
-                            end
+    while task.wait(0.1) do
+        if not ScreenGui.Parent then break end
+        if SpeedModule.Visible and not blackOn then
+            local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            SpeedLabel.Text = hrp and ("Speed: %.1f studs/s"):format(Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude) or "Speed: 0.0 studs/s"
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.25) do
+        if not ScreenGui.Parent then break end
+        if not blackOn and (espOn or hitboxOn) then
+            local myHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character then
+                    UpdateCombat(plr, plr.Character)
+                    if espOn then
+                        local hd, hrp, hum = plr.Character:FindFirstChild("Head"), plr.Character:FindFirstChild("HumanoidRootPart"), plr.Character:FindFirstChildOfClass("Humanoid")
+                        local tg = hd and hd:FindFirstChild("P_Tag")
+                        if tg and tg:FindFirstChild("T") then
+                            tg.T.Text = ("%s\nHP: %d%% | %dm"):format(plr.DisplayName, (hum and hum.MaxHealth > 0) and math.floor(hum.Health/hum.MaxHealth*100) or 0, (myHrp and hrp) and math.floor((myHrp.Position - hrp.Position).Magnitude) or 0)
                         end
                     end
                 end
@@ -384,10 +534,38 @@ task.spawn(function()
     end
 end)
 
-WS.DescendantAdded:Connect(function(o)
-    if killPart and isPart(o) then task.defer(function() o.Enabled = false end)
-    elseif autoClean then task.defer(function() opt(o, ultra) end) end
+local dirs = {Vector3.new(-1, 0, 0), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1)}
+task.spawn(function()
+    local step = 1
+    while ScreenGui.Parent do
+        if autoWalkOn then
+            task.wait(rng:NextNumber(3.5, 7.5))
+            if not ScreenGui.Parent then break end
+            if autoWalkOn then
+                local ch = LocalPlayer.Character
+                local hum, hrp = ch and ch:FindFirstChildOfClass("Humanoid"), ch and ch:FindFirstChild("HumanoidRootPart")
+                if hum and hrp and hum.Health > 0 then
+                    hum:MoveTo(hrp.Position + hrp.CFrame:VectorToWorldSpace(dirs[step]) * 2)
+                    step = (step % #dirs) + 1
+                end
+            end
+        else
+            task.wait(0.5)
+        end
+    end
 end)
 
--- Cổng Plugin
-((getgenv and getgenv()) or _G).PhongHub = {Version = "V2", AddSection = AddSection, AddButton = AddButton, AddToggle = AddToggle, OpenPage = OpenPage}
+Workspace.DescendantAdded:Connect(function(o)
+    if not ScreenGui.Parent then return end
+    if (killParticles or deepParticleOn) and IsVfx(o) then
+        task.defer(function() NukeVfx(o) end)
+    elseif hideDmgOn and o:IsA("BillboardGui") then
+        task.defer(function() HideDamageGui(o) end)
+    elseif autoClean then
+        task.defer(function() OptimizeObj(o, isUltra) end)
+    end
+end)
+
+-- Cổng Plugin cho sau này
+local env = (getgenv and getgenv()) or _G
+env.PhongHub = {Version = "V2", AddSection = AddSection, AddButton = AddButton, AddToggle = AddToggle, OpenPage = OpenPage}
