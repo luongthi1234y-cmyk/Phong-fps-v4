@@ -1,0 +1,342 @@
+repeat task.wait() until game:IsLoaded() and game.Players.LocalPlayer
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+
+-- Xóa menu cũ nếu chạy lại
+local targetParent = (gethui and gethui()) or CoreGui
+for _, guiName in ipairs({"PhongSpeedMenu"}) do
+    if targetParent:FindFirstChild(guiName) then targetParent[guiName]:Destroy() end
+    local pg = LocalPlayer:WaitForChild("PlayerGui")
+    if pg:FindFirstChild(guiName) then pg[guiName]:Destroy() end
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "PhongSpeedMenu"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+pcall(function() ScreenGui.Parent = targetParent end)
+if not ScreenGui.Parent then ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+
+local GOLD = Color3.fromRGB(255, 210, 50)
+local BG_MAIN = Color3.fromRGB(14, 15, 20)
+local BG_HEADER = Color3.fromRGB(20, 22, 30)
+local CARD_BG = Color3.fromRGB(24, 26, 36)
+local OFF_BG = Color3.fromRGB(48, 52, 66)
+
+local function Corner(parent, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = (r == 1) and UDim.new(1, 0) or UDim.new(0, r or 8)
+    c.Parent = parent
+end
+
+local function Stroke(parent, color, thick)
+    local s = Instance.new("UIStroke")
+    s.Color = color or GOLD
+    s.Thickness = thick or 1.4
+    s.Parent = parent
+    return s
+end
+
+local function MakeDraggable(handle, target, onTap)
+    local dragging, dragInput, dragStart, startPos, moved
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging, moved, dragStart, startPos = true, false, input.Position, target.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    if not moved and onTap then onTap() end
+                end
+            end)
+        end
+    end)
+    handle.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 6 then moved = true end
+            if moved then
+                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end
+    end)
+end
+
+----------------------------------------------------------------
+-- KHUNG MENU CHÍNH
+----------------------------------------------------------------
+local OPEN_SIZE = UDim2.new(0, 235, 0, 172)
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = OPEN_SIZE
+MainFrame.Position = UDim2.new(0.5, -117, 0.3, 0)
+MainFrame.BackgroundColor3 = BG_MAIN
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+Corner(MainFrame, 12)
+Stroke(MainFrame, GOLD, 1.8)
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 36)
+Header.BackgroundColor3 = BG_HEADER
+Header.BorderSizePixel = 0
+Header.Active = true
+Header.Parent = MainFrame
+Corner(Header, 12)
+MakeDraggable(Header, MainFrame)
+
+local Line = Instance.new("Frame")
+Line.Size = UDim2.new(1, -16, 0, 1)
+Line.Position = UDim2.new(0, 8, 1, -1)
+Line.BackgroundColor3 = GOLD
+Line.BackgroundTransparency = 0.45
+Line.BorderSizePixel = 0
+Line.Parent = Header
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -44, 1, 0)
+Title.Position = UDim2.new(0, 11, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "PHONGez4 • SPEED HACK"
+Title.TextColor3 = GOLD
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 12
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Header
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 24, 0, 24)
+CloseBtn.Position = UDim2.new(1, -30, 0.5, -12)
+CloseBtn.BackgroundColor3 = CARD_BG
+CloseBtn.Text = "-"
+CloseBtn.TextColor3 = GOLD
+CloseBtn.Font = Enum.Font.GothamBlack
+CloseBtn.TextSize = 15
+CloseBtn.Parent = Header
+Corner(CloseBtn, 7)
+
+-- Nút tròn đen thu/mở menu
+local ToggleOrb = Instance.new("Frame")
+ToggleOrb.Size = UDim2.new(0, 42, 0, 42)
+ToggleOrb.Position = UDim2.new(1, -60, 0.52, 0)
+ToggleOrb.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+ToggleOrb.BorderSizePixel = 0
+ToggleOrb.Active = true
+ToggleOrb.Parent = ScreenGui
+Corner(ToggleOrb, 1)
+Stroke(ToggleOrb, GOLD, 1.5)
+
+local menuOpen = true
+local function ToggleMenu()
+    menuOpen = not menuOpen
+    if menuOpen then
+        MainFrame.Visible = true
+        MainFrame.Size = UDim2.new(0, 235, 0, 36)
+        TweenService:Create(MainFrame, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = OPEN_SIZE}):Play()
+    else
+        local tw = TweenService:Create(MainFrame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(0, 235, 0, 0)})
+        tw:Play()
+        tw.Completed:Connect(function() if not menuOpen then MainFrame.Visible = false end end)
+    end
+end
+MakeDraggable(ToggleOrb, ToggleOrb, ToggleMenu)
+CloseBtn.MouseButton1Click:Connect(ToggleMenu)
+
+----------------------------------------------------------------
+-- BIẾN & ĐIỀU KHIỂN SPEED
+----------------------------------------------------------------
+local speedOn = false
+local targetSpeed = 65 -- Tốc độ mặc định mượt & ít bị giật
+
+-- 1. Công tắc Bật/Tắt Speed
+local ToggleRow = Instance.new("TextButton")
+ToggleRow.Size = UDim2.new(1, -20, 0, 35)
+ToggleRow.Position = UDim2.new(0, 10, 0, 44)
+ToggleRow.BackgroundColor3 = CARD_BG
+ToggleRow.Text = ""
+ToggleRow.AutoButtonColor = false
+ToggleRow.Parent = MainFrame
+Corner(ToggleRow, 8)
+local RowStroke = Stroke(ToggleRow, Color3.fromRGB(46, 50, 64), 1.2)
+
+local RowLbl = Instance.new("TextLabel")
+RowLbl.Size = UDim2.new(1, -56, 1, 0)
+RowLbl.Position = UDim2.new(0, 10, 0, 0)
+RowLbl.BackgroundTransparency = 1
+RowLbl.Text = "Bat Speed (Anti-Reset)"
+RowLbl.TextColor3 = Color3.fromRGB(220, 224, 238)
+RowLbl.Font = Enum.Font.GothamBold
+RowLbl.TextSize = 11
+RowLbl.TextXAlignment = Enum.TextXAlignment.Left
+RowLbl.Parent = ToggleRow
+
+local Pill = Instance.new("Frame")
+Pill.Size = UDim2.new(0, 38, 0, 18)
+Pill.Position = UDim2.new(1, -46, 0.5, -9)
+Pill.BackgroundColor3 = OFF_BG
+Pill.BorderSizePixel = 0
+Pill.Parent = ToggleRow
+Corner(Pill, 1)
+
+local Knob = Instance.new("Frame")
+Knob.Size = UDim2.new(0, 12, 0, 12)
+Knob.Position = UDim2.new(0, 3, 0.5, -6)
+Knob.BackgroundColor3 = Color3.fromRGB(225, 228, 238)
+Knob.BorderSizePixel = 0
+Knob.Parent = Pill
+Corner(Knob, 1)
+
+-- 2. Ô tự nhập số Speed (16 - 300)
+local InputRow = Instance.new("Frame")
+InputRow.Size = UDim2.new(1, -20, 0, 34)
+InputRow.Position = UDim2.new(0, 10, 0, 86)
+InputRow.BackgroundColor3 = CARD_BG
+InputRow.Parent = MainFrame
+Corner(InputRow, 8)
+Stroke(InputRow, Color3.fromRGB(55, 58, 72), 1.1)
+
+local InputLbl = Instance.new("TextLabel")
+InputLbl.Size = UDim2.new(1, -96, 1, 0)
+InputLbl.Position = UDim2.new(0, 10, 0, 0)
+InputLbl.BackgroundTransparency = 1
+InputLbl.Text = "Toc do (16 - 300):"
+InputLbl.TextColor3 = Color3.fromRGB(220, 224, 238)
+InputLbl.Font = Enum.Font.GothamSemibold
+InputLbl.TextSize = 11
+InputLbl.TextXAlignment = Enum.TextXAlignment.Left
+InputLbl.Parent = InputRow
+
+local SpeedBox = Instance.new("TextBox")
+SpeedBox.Size = UDim2.new(0, 76, 0, 24)
+SpeedBox.Position = UDim2.new(1, -82, 0.5, -12)
+SpeedBox.BackgroundColor3 = BG_HEADER
+SpeedBox.Text = tostring(targetSpeed)
+SpeedBox.PlaceholderText = "16-300"
+SpeedBox.TextColor3 = GOLD
+SpeedBox.Font = Enum.Font.GothamBold
+SpeedBox.TextSize = 12
+SpeedBox.ClearTextOnFocus = false
+SpeedBox.Parent = InputRow
+Corner(SpeedBox, 6)
+Stroke(SpeedBox, GOLD, 1)
+
+SpeedBox.FocusLost:Connect(function()
+    local num = tonumber(SpeedBox.Text:match("%d+"))
+    if num then
+        targetSpeed = math.clamp(num, 16, 300)
+    end
+    SpeedBox.Text = tostring(targetSpeed)
+end)
+
+-- 3. Hàng nút tăng/giảm nhanh (-10 | Reset 16 | +10)
+local QuickRow = Instance.new("Frame")
+QuickRow.Size = UDim2.new(1, -20, 0, 30)
+QuickRow.Position = UDim2.new(0, 10, 0, 128)
+QuickRow.BackgroundTransparency = 1
+QuickRow.Parent = MainFrame
+
+local function MakeQuickBtn(text, xScale, xOffset, width, onClick)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(0, width, 1, 0)
+    b.Position = UDim2.new(xScale, xOffset, 0, 0)
+    b.BackgroundColor3 = CARD_BG
+    b.Text = text
+    b.TextColor3 = GOLD
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 11
+    b.Parent = QuickRow
+    Corner(b, 7)
+    Stroke(b, Color3.fromRGB(55, 58, 72), 1.1)
+    b.MouseButton1Click:Connect(onClick)
+end
+
+MakeQuickBtn("-10", 0, 0, 62, function()
+    targetSpeed = math.max(16, targetSpeed - 10)
+    SpeedBox.Text = tostring(targetSpeed)
+end)
+
+MakeQuickBtn("Mac dinh", 0.5, -40, 80, function()
+    targetSpeed = 16
+    SpeedBox.Text = "16"
+end)
+
+MakeQuickBtn("+10", 1, -62, 62, function()
+    targetSpeed = math.min(300, targetSpeed + 10)
+    SpeedBox.Text = tostring(targetSpeed)
+end)
+
+----------------------------------------------------------------
+-- LÕI KHÓA SPEED & BYPASS CFRAME NHẸ
+----------------------------------------------------------------
+local humConn = nil
+
+local function ApplySpeedToHum(hum)
+    if not hum then return end
+    if humConn then humConn:Disconnect() end
+
+    if speedOn then
+        hum.WalkSpeed = targetSpeed
+    end
+
+    -- Chống game tự reset WalkSpeed về 16
+    humConn = hum:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+        if speedOn and hum.WalkSpeed ~= targetSpeed then
+            hum.WalkSpeed = targetSpeed
+        end
+    end)
+end
+
+ToggleRow.MouseButton1Click:Connect(function()
+    speedOn = not speedOn
+    TweenService:Create(Pill, TweenInfo.new(0.13), {BackgroundColor3 = speedOn and GOLD or OFF_BG}):Play()
+    TweenService:Create(Knob, TweenInfo.new(0.13), {
+        Position = speedOn and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6),
+        BackgroundColor3 = speedOn and BG_MAIN or Color3.fromRGB(225, 228, 238)
+    }):Play()
+    RowStroke.Color = speedOn and GOLD or Color3.fromRGB(46, 50, 64)
+    RowLbl.TextColor3 = speedOn and Color3.fromRGB(255, 245, 210) or Color3.fromRGB(220, 224, 238)
+
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if speedOn then
+            ApplySpeedToHum(hum)
+        else
+            if humConn then humConn:Disconnect() end
+            hum.WalkSpeed = 16
+        end
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    local hum = char:WaitForChild("Humanoid", 5)
+    if hum then ApplySpeedToHum(hum) end
+end)
+
+RunService.Heartbeat:Connect(function(dt)
+    if not ScreenGui.Parent or not speedOn then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hum or not hrp then return end
+
+    if hum.WalkSpeed ~= targetSpeed then
+        hum.WalkSpeed = targetSpeed
+    end
+
+    -- Hỗ trợ đẩy nhẹ CFrame theo hướng di chuyển (giúp vượt qua giới hạn tốc độ của server nếu đặt > 65)
+    if targetSpeed > 50 and hum.MoveDirection.Magnitude > 0 then
+        local extraSpeed = (targetSpeed - 50) * 0.45
+        hrp.CFrame = hrp.CFrame + (hum.MoveDirection * extraSpeed * dt)
+    end
+end)
