@@ -1,0 +1,435 @@
+repeat task.wait() until game:IsLoaded() and game.Players.LocalPlayer
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+
+-- Xóa menu cũ nếu chạy lại
+local targetParent = (gethui and gethui()) or CoreGui
+for _, guiName in ipairs({"PhongAriseAimMenu", "PhongPlayerAimMenu"}) do
+    if targetParent:FindFirstChild(guiName) then targetParent[guiName]:Destroy() end
+    local pg = LocalPlayer:WaitForChild("PlayerGui")
+    if pg:FindFirstChild(guiName) then pg[guiName]:Destroy() end
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "PhongPlayerAimMenu"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+pcall(function() ScreenGui.Parent = targetParent end)
+if not ScreenGui.Parent then ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+
+local GOLD = Color3.fromRGB(255, 210, 50)
+local BG_MAIN = Color3.fromRGB(14, 15, 20)
+local BG_HEADER = Color3.fromRGB(20, 22, 30)
+local CARD_BG = Color3.fromRGB(24, 26, 36)
+local OFF_BG = Color3.fromRGB(48, 52, 66)
+
+local function Corner(parent, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = (r == 1) and UDim.new(1, 0) or UDim.new(0, r or 8)
+    c.Parent = parent
+end
+
+local function Stroke(parent, color, thick)
+    local s = Instance.new("UIStroke")
+    s.Color = color or GOLD
+    s.Thickness = thick or 1.4
+    s.Parent = parent
+    return s
+end
+
+local function MakeDraggable(handle, target, onTap)
+    local dragging, dragInput, dragStart, startPos, moved
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging, moved, dragStart, startPos = true, false, input.Position, target.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    if not moved and onTap then onTap() end
+                end
+            end)
+        end
+    end)
+    handle.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 6 then moved = true end
+            if moved then
+                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end
+    end)
+end
+
+----------------------------------------------------------------
+-- KHUNG MENU CHÍNH
+----------------------------------------------------------------
+local OPEN_SIZE = UDim2.new(0, 245, 0, 262)
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = OPEN_SIZE
+MainFrame.Position = UDim2.new(0.5, -122, 0.26, 0)
+MainFrame.BackgroundColor3 = BG_MAIN
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+Corner(MainFrame, 12)
+Stroke(MainFrame, GOLD, 1.8)
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 36)
+Header.BackgroundColor3 = BG_HEADER
+Header.BorderSizePixel = 0
+Header.Active = true
+Header.Parent = MainFrame
+Corner(Header, 12)
+MakeDraggable(Header, MainFrame)
+
+local Line = Instance.new("Frame")
+Line.Size = UDim2.new(1, -16, 0, 1)
+Line.Position = UDim2.new(0, 8, 1, -1)
+Line.BackgroundColor3 = GOLD
+Line.BackgroundTransparency = 0.45
+Line.BorderSizePixel = 0
+Line.Parent = Header
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -44, 1, 0)
+Title.Position = UDim2.new(0, 11, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "PHONGez4 • PLAYER AIM"
+Title.TextColor3 = GOLD
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 12
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Header
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 24, 0, 24)
+CloseBtn.Position = UDim2.new(1, -30, 0.5, -12)
+CloseBtn.BackgroundColor3 = CARD_BG
+CloseBtn.Text = "-"
+CloseBtn.TextColor3 = GOLD
+CloseBtn.Font = Enum.Font.GothamBlack
+CloseBtn.TextSize = 15
+CloseBtn.Parent = Header
+Corner(CloseBtn, 7)
+
+-- Nút tròn đen thu/mở menu
+local ToggleOrb = Instance.new("Frame")
+ToggleOrb.Size = UDim2.new(0, 42, 0, 42)
+ToggleOrb.Position = UDim2.new(1, -60, 0.62, 0)
+ToggleOrb.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+ToggleOrb.BorderSizePixel = 0
+ToggleOrb.Active = true
+ToggleOrb.Parent = ScreenGui
+Corner(ToggleOrb, 1)
+Stroke(ToggleOrb, GOLD, 1.5)
+
+local menuOpen = true
+local function ToggleMenu()
+    menuOpen = not menuOpen
+    if menuOpen then
+        MainFrame.Visible = true
+        MainFrame.Size = UDim2.new(0, 245, 0, 36)
+        TweenService:Create(MainFrame, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = OPEN_SIZE}):Play()
+    else
+        local tw = TweenService:Create(MainFrame, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Size = UDim2.new(0, 245, 0, 0)})
+        tw:Play()
+        tw.Completed:Connect(function() if not menuOpen then MainFrame.Visible = false end end)
+    end
+end
+MakeDraggable(ToggleOrb, ToggleOrb, ToggleMenu)
+CloseBtn.MouseButton1Click:Connect(ToggleMenu)
+
+----------------------------------------------------------------
+-- BIẾN & CÔNG TẮC
+----------------------------------------------------------------
+local camAimOn = false
+local charAimOn = false
+local aimPartName = "HumanoidRootPart" -- Mặc định khóa thân, có nút đổi sang Head
+local aimRange = 250
+local aimSmooth = 0.45
+local lockedPlayer = nil
+
+local function CreateToggle(yPos, labelText, onToggle)
+    local row = Instance.new("TextButton")
+    row.Size = UDim2.new(1, -20, 0, 34)
+    row.Position = UDim2.new(0, 10, 0, yPos)
+    row.BackgroundColor3 = CARD_BG
+    row.Text = ""
+    row.AutoButtonColor = false
+    row.Parent = MainFrame
+    Corner(row, 8)
+    local rStroke = Stroke(row, Color3.fromRGB(46, 50, 64), 1.2)
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -56, 1, 0)
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(220, 224, 238)
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextSize = 11
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local pill = Instance.new("Frame")
+    pill.Size = UDim2.new(0, 38, 0, 18)
+    pill.Position = UDim2.new(1, -46, 0.5, -9)
+    pill.BackgroundColor3 = OFF_BG
+    pill.BorderSizePixel = 0
+    pill.Parent = row
+    Corner(pill, 1)
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 12, 0, 12)
+    knob.Position = UDim2.new(0, 3, 0.5, -6)
+    knob.BackgroundColor3 = Color3.fromRGB(225, 228, 238)
+    knob.BorderSizePixel = 0
+    knob.Parent = pill
+    Corner(knob, 1)
+
+    local state = false
+    row.MouseButton1Click:Connect(function()
+        state = not state
+        TweenService:Create(pill, TweenInfo.new(0.13), {BackgroundColor3 = state and GOLD or OFF_BG}):Play()
+        TweenService:Create(knob, TweenInfo.new(0.13), {
+            Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6),
+            BackgroundColor3 = state and BG_MAIN or Color3.fromRGB(225, 228, 238)
+        }):Play()
+        rStroke.Color = state and GOLD or Color3.fromRGB(46, 50, 64)
+        lbl.TextColor3 = state and Color3.fromRGB(255, 245, 210) or Color3.fromRGB(220, 224, 238)
+        onToggle(state)
+    end)
+end
+
+-- 1. Camera Aim Player
+CreateToggle(44, "Camera Aim Player", function(on)
+    camAimOn = on
+    if not on and not charAimOn then lockedPlayer = nil end
+end)
+
+-- 2. Xoay mặt nhân vật vào Player
+CreateToggle(84, "Char Aim (Xoay Mat Vao Dich)", function(on)
+    charAimOn = on
+    if not on and not camAimOn then lockedPlayer = nil end
+end)
+
+-- 3. Nút chọn bộ phận Aim (Thân / Đầu)
+local PartBtn = Instance.new("TextButton")
+PartBtn.Size = UDim2.new(1, -20, 0, 30)
+PartBtn.Position = UDim2.new(0, 10, 0, 124)
+PartBtn.BackgroundColor3 = CARD_BG
+PartBtn.Text = "Vi tri khoa: Than (Body)"
+PartBtn.TextColor3 = GOLD
+PartBtn.Font = Enum.Font.GothamBold
+PartBtn.TextSize = 11
+PartBtn.Parent = MainFrame
+Corner(PartBtn, 8)
+Stroke(PartBtn, Color3.fromRGB(55, 58, 72), 1.1)
+
+PartBtn.MouseButton1Click:Connect(function()
+    if aimPartName == "HumanoidRootPart" then
+        aimPartName = "Head"
+        PartBtn.Text = "Vi tri khoa: Dau (Head)"
+    else
+        aimPartName = "HumanoidRootPart"
+        PartBtn.Text = "Vi tri khoa: Than (Body)"
+    end
+end)
+
+-- 4. Ô nhập tầm quét Player (Max 3000 studs)
+local RangeRow = Instance.new("Frame")
+RangeRow.Size = UDim2.new(1, -20, 0, 32)
+RangeRow.Position = UDim2.new(0, 10, 0, 160)
+RangeRow.BackgroundColor3 = CARD_BG
+RangeRow.Parent = MainFrame
+Corner(RangeRow, 8)
+Stroke(RangeRow, Color3.fromRGB(55, 58, 72), 1.1)
+
+local RangeLbl = Instance.new("TextLabel")
+RangeLbl.Size = UDim2.new(1, -96, 1, 0)
+RangeLbl.Position = UDim2.new(0, 10, 0, 0)
+RangeLbl.BackgroundTransparency = 1
+RangeLbl.Text = "Tam quet (studs):"
+RangeLbl.TextColor3 = Color3.fromRGB(220, 224, 238)
+RangeLbl.Font = Enum.Font.GothamSemibold
+RangeLbl.TextSize = 11
+RangeLbl.TextXAlignment = Enum.TextXAlignment.Left
+RangeLbl.Parent = RangeRow
+
+local RangeBox = Instance.new("TextBox")
+RangeBox.Size = UDim2.new(0, 76, 0, 22)
+RangeBox.Position = UDim2.new(1, -82, 0.5, -11)
+RangeBox.BackgroundColor3 = BG_HEADER
+RangeBox.Text = tostring(aimRange)
+RangeBox.PlaceholderText = "10-3000"
+RangeBox.TextColor3 = GOLD
+RangeBox.Font = Enum.Font.GothamBold
+RangeBox.TextSize = 12
+RangeBox.ClearTextOnFocus = false
+RangeBox.Parent = RangeRow
+Corner(RangeBox, 6)
+Stroke(RangeBox, GOLD, 1)
+
+RangeBox.FocusLost:Connect(function()
+    local num = tonumber(RangeBox.Text:match("%d+"))
+    if num then
+        aimRange = math.clamp(num, 10, 3000)
+    end
+    RangeBox.Text = tostring(aimRange)
+end)
+
+-- 5. Chỉnh độ mượt Camera (-0.1 | Smooth | +0.1)
+local SmoothRow = Instance.new("Frame")
+SmoothRow.Size = UDim2.new(1, -20, 0, 28)
+SmoothRow.Position = UDim2.new(0, 10, 0, 198)
+SmoothRow.BackgroundTransparency = 1
+SmoothRow.Parent = MainFrame
+
+local DownBtn = Instance.new("TextButton")
+DownBtn.Size = UDim2.new(0, 42, 1, 0)
+DownBtn.BackgroundColor3 = CARD_BG
+DownBtn.Text = "-0.1"
+DownBtn.TextColor3 = GOLD
+DownBtn.Font = Enum.Font.GothamBold
+DownBtn.TextSize = 11
+DownBtn.Parent = SmoothRow
+Corner(DownBtn, 7)
+Stroke(DownBtn, Color3.fromRGB(55, 58, 72), 1.1)
+
+local SmoothLbl = Instance.new("TextLabel")
+SmoothLbl.Size = UDim2.new(1, -92, 1, 0)
+SmoothLbl.Position = UDim2.new(0, 46, 0, 0)
+SmoothLbl.BackgroundColor3 = CARD_BG
+SmoothLbl.Text = string.format("Do muot Cam: %.1f", aimSmooth)
+SmoothLbl.TextColor3 = Color3.fromRGB(240, 242, 250)
+SmoothLbl.Font = Enum.Font.GothamSemibold
+SmoothLbl.TextSize = 11
+SmoothLbl.Parent = SmoothRow
+Corner(SmoothLbl, 7)
+
+local UpBtn = Instance.new("TextButton")
+UpBtn.Size = UDim2.new(0, 42, 1, 0)
+UpBtn.Position = UDim2.new(1, -42, 0, 0)
+UpBtn.BackgroundColor3 = CARD_BG
+UpBtn.Text = "+0.1"
+UpBtn.TextColor3 = GOLD
+UpBtn.Font = Enum.Font.GothamBold
+UpBtn.TextSize = 11
+UpBtn.Parent = SmoothRow
+Corner(UpBtn, 7)
+Stroke(UpBtn, Color3.fromRGB(55, 58, 72), 1.1)
+
+DownBtn.MouseButton1Click:Connect(function()
+    aimSmooth = math.max(0.1, math.floor((aimSmooth - 0.1) * 10 + 0.5) / 10)
+    SmoothLbl.Text = string.format("Do muot Cam: %.1f", aimSmooth)
+end)
+
+UpBtn.MouseButton1Click:Connect(function()
+    aimSmooth = math.min(1.0, math.floor((aimSmooth + 0.1) * 10 + 0.5) / 10)
+    SmoothLbl.Text = string.format("Do muot Cam: %.1f", aimSmooth)
+end)
+
+local StatusLbl = Instance.new("TextLabel")
+StatusLbl.Size = UDim2.new(1, -20, 0, 20)
+StatusLbl.Position = UDim2.new(0, 10, 0, 232)
+StatusLbl.BackgroundTransparency = 1
+StatusLbl.Text = "Muc tieu: Dang cho bat..."
+StatusLbl.TextColor3 = Color3.fromRGB(150, 235, 175)
+StatusLbl.Font = Enum.Font.GothamSemibold
+StatusLbl.TextSize = 10
+StatusLbl.Parent = MainFrame
+
+----------------------------------------------------------------
+-- LÕI TÌM & KHÓA PLAYER GẦN NHẤT
+----------------------------------------------------------------
+local function GetValidPlayerPart(plr)
+    if not plr or plr == LocalPlayer or not plr.Parent then return nil end
+    local char = plr.Character
+    if not char then return nil end
+
+    -- Bỏ qua nếu đang có khiên hồi sinh (ForceField)
+    if char:FindFirstChildOfClass("ForceField") then return nil end
+
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 then return nil end
+
+    return char:FindFirstChild(aimPartName) or char:FindFirstChild("HumanoidRootPart")
+end
+
+local function FindNearestPlayer(myPos)
+    -- 1. Giữ nguyên mục tiêu đang khóa nếu còn sống và nằm trong tầm
+    if lockedPlayer then
+        local part = GetValidPlayerPart(lockedPlayer)
+        if part and (part.Position - myPos).Magnitude <= aimRange then
+            return lockedPlayer, part, (part.Position - myPos).Magnitude
+        end
+    end
+    lockedPlayer = nil
+
+    -- 2. Tìm người chơi sống gần nhất
+    local bestPlr, bestPart = nil, nil
+    local shortestDist = aimRange
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        local part = GetValidPlayerPart(plr)
+        if part then
+            local dist = (part.Position - myPos).Magnitude
+            if dist <= shortestDist then
+                shortestDist = dist
+                bestPlr = plr
+                bestPart = part
+            end
+        end
+    end
+
+    lockedPlayer = bestPlr
+    return bestPlr, bestPart, shortestDist
+end
+
+RunService.RenderStepped:Connect(function()
+    if not ScreenGui.Parent then return end
+    if not camAimOn and not charAimOn then return end
+
+    local myChar = LocalPlayer.Character
+    local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    if not myHrp then return end
+
+    local targetPlr, targetPart, dist = FindNearestPlayer(myHrp.Position)
+    if not targetPlr or not targetPart then
+        StatusLbl.Text = "Khong co Player nao trong tam"
+        return
+    end
+
+    StatusLbl.Text = string.format("Khoa: %s (%d studs)", targetPlr.Name, math.floor(dist))
+    local targetPos = targetPart.Position
+
+    -- 1. Xoay mặt nhân vật thẳng hướng người chơi địch
+    if charAimOn then
+        local lookFlat = Vector3.new(targetPos.X, myHrp.Position.Y, targetPos.Z)
+        if (lookFlat - myHrp.Position).Magnitude > 0.5 then
+            myHrp.CFrame = CFrame.new(myHrp.Position, lookFlat)
+        end
+    end
+
+    -- 2. Khóa Camera vào đầu hoặc thân người chơi địch
+    if camAimOn and Camera then
+        local camPos = Camera.CFrame.Position
+        local goalCFrame = CFrame.new(camPos, targetPos)
+        Camera.CFrame = Camera.CFrame:Lerp(goalCFrame, aimSmooth)
+    end
+end)
